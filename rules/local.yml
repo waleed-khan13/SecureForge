@@ -1,0 +1,6 @@
+rules:
+  - id: secureforge.python.debug
+    languages: [python]
+    message: Review debug mode before release
+    severity: WARNING
+    pattern: $APP.run(..., debug=True, ...)

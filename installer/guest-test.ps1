@@ -1,0 +1,46 @@
+$ErrorActionPreference='Stop'
+function Record-Result([string]$msg){Add-Content -Path C:\Results\progress.txt -Value "$(Get-Date -Format T) $msg"}
+try{
+ $app=Join-Path $env:LOCALAPPDATA 'SecureForge4'
+ Record-Result "Windows $([Environment]::OSVersion.Version) | clean $(!(Test-Path $app)) | D workspace $(Test-Path D:\SecureForge) | free $((Get-PSDrive C).Free)"
+ $tools=Get-Command python.exe,node.exe,cargo.exe,java.exe,dotnet.exe,git.exe -ErrorAction SilentlyContinue
+ Record-Result "Existing runtimes $($tools.Name -join ',')"
+ & compact.exe /C /Q /I "$env:LOCALAPPDATA" *>C:\Results\compression.txt
+ $p=Start-Process C:\Package\Setup.exe -ArgumentList '/quiet' -PassThru -WindowStyle Hidden
+ while(!$p.HasExited){Start-Sleep -Seconds 6;if(Test-Path "$env:TEMP\SecureForge4-setup.log"){Copy-Item "$env:TEMP\SecureForge4-setup.log" C:\Results\setup.log -Force}}
+ Record-Result "Setup $($p.ExitCode)"
+ if(Test-Path "$env:TEMP\SecureForge4-setup.log"){Copy-Item "$env:TEMP\SecureForge4-setup.log" C:\Results\setup.log -Force}
+ if($p.ExitCode){throw "Installation failed"}
+ $exe=Join-Path $app 'SecureForge.exe'
+ Set-Location $app
+$ErrorActionPreference="Continue"
+ & "$app\tools\phpstan\runtime\php.exe" -v *>C:\Results\php.log
+ & "$app\tools\phpstan\runtime\php.exe" "$app\tools\phpstan\phpstan.phar" analyse --no-progress --error-format=json --level=4 (Get-ChildItem "$app\fixtures" -Recurse -Filter *.php|Select-Object -First 1).FullName *>C:\Results\phpstan.log
+$ErrorActionPreference="Stop"
+ function Run-Checks {
+  $p=Start-Process $exe -ArgumentList '--test-local-fixtures' -PassThru -WindowStyle Hidden -RedirectStandardOutput C:\Results\report.json -RedirectStandardError C:\Results\runner.log
+  if(!$p.WaitForExit(1300000)){throw "Timed out"}
+  $p.Refresh();Record-Result "Runner $($p.ExitCode)"
+  $file=Get-ChildItem "$app\reports\*.json"|Sort-Object Name|Select-Object -Last 1
+  if(!$file){throw "No report"}
+  Copy-Item $file.FullName C:\Results\verified.json -Force
+  $r=Get-Content $file.FullName -Raw -Encoding UTF8|ConvertFrom-Json
+  $ok=@($r.scans|Where-Object status -eq Completed)
+  Record-Result "Completed $($ok.Count)/$($r.scans.Count)"
+  $r.scans |Format-Table name,status|Out-String|Set-Content C:\Results\checks.txt
+  $p=Start-Process $exe -ArgumentList '--smoke-ui' -WindowStyle Hidden -PassThru -RedirectStandardOutput C:\Results\ui.log -RedirectStandardError C:\Results\ui-error.log
+  Start-Sleep 10; Get-Process SecureForge,msedgewebview2 -ErrorAction SilentlyContinue|Format-Table Name,CPU,MainWindowTitle|Out-File C:\Results\windows.txt; if(!$p.HasExited){$null=$p.Handle}; if($p.WaitForExit(240000)){Record-Result "Desktop $($p.ExitCode)"}else{Record-Result 'Desktop timeout'}
+  Get-Process SecureForge,msedgewebview2 -ErrorAction SilentlyContinue|Format-Table Name,CPU,MainWindowTitle|Out-File C:\Results\end.txt
+  & "$app\runtime\node\node.exe" "$app\src\pdf.cjs" $file.BaseName "Windows Sandbox" *>C:\Results\print.log
+  $pdf=Get-ChildItem "$app\reports\*.pdf"|Sort-Object Name|Select-Object -Last 1
+  if($pdf){Copy-Item $pdf.FullName C:\Results\sandbox.pdf -Force;Record-Result "PDF $($pdf.Length)"}
+  elseif($LASTEXITCODE){Record-Result "PDF failed"}
+ }
+ Run-Checks
+ Record-Result "Finished"
+}catch{Record-Result "$_ at $($_.InvocationInfo.ScriptLineNumber)"}
+
+
+
+
+

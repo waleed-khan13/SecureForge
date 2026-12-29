@@ -1,0 +1,1 @@
+module.exports={testDir:__dirname,workers:1,use:process.env.SF_BROWSER?{launchOptions:{executablePath:process.env.SF_BROWSER},headless:true}:{channel:'msedge',headless:true}}

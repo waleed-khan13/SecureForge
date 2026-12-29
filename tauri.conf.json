@@ -1,0 +1,1 @@
+{"productName":"SecureForge","identifier":"local.secureforge.app","build":{"frontendDist":"ui"},"app":{"withGlobalTauri":true,"windows":[{"title":"SecureForge","width":1060,"height":740}],"security":{"csp":"default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'"}},"bundle":{"active":false}}

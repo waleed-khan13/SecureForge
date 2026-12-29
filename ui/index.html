@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><title>SecureForge</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f9;color:#182e38;font:15px Segoe UI}aside{position:fixed;inset:0 auto 0 0;background:#112935;width:214px;padding:32px 18px;color:white}aside b{font-size:21px;display:block;margin:0 8px 46px}i{color:#40dfba;font-style:normal}button,input{font:inherit;border:none;padding:13px 18px;border-radius:9px}button{cursor:pointer;background:#eaf0f3;color:#23434b;font-weight:600}aside button{width:100%;text-align:left;background:none;color:#cad9e0;margin-bottom:6px}aside button.on{background:#204756;color:#69eed1}main{margin-left:214px;padding:55px 6%;max-width:1100px}small{color:#057464;font-weight:700;letter-spacing:2px}h1{font-size:34px;letter-spacing:-1px;margin:10px 0}p{color:#536b76;line-height:1.6}article{background:white;border:1px solid #dce5e9;padding:26px;border-radius:16px;margin:24px 0;box-shadow:0 5px 15px #14364406}input{min-width:0;flex:1;border:1px solid #c7d5dc}section{display:flex;gap:10px;margin:20px 0}.on,#start{background:#096f62;color:white}#start{width:100%;font-size:16px}button:hover{filter:brightness(.93)}button:disabled{opacity:.55}summary{padding:14px 0;cursor:pointer;font-weight:600}details,div.row{border-top:1px solid #eee;overflow-wrap:anywhere}div.row{padding:16px 0}span{float:right;color:#44606e}@media print{aside,#setup,#result button{display:none}main{margin:0;padding:0}}
+details{margin-bottom:12px}#pastlist button{width:100%;text-align:left;overflow-wrap:anywhere;margin-bottom:10px}#result p{overflow-wrap:anywhere}label input{accent-color:#096f62} @media print{main>small,#project>h1,#project>p,details{display:none}article{border:0;box-shadow:none}} @media(max-width:760px){aside{position:static;width:100%;padding:12px}aside b{margin:0}aside button{width:auto;padding:10px}main{margin:0;padding:18px}article{padding:14px}} 
+.totals,.toolrow{display:grid;align-items:center;gap:12px;grid-template-columns:1fr 1fr 1.35fr}
+.totals{padding:18px;background:#e2f2ef;border-radius:12px;font-size:13px}
+.totals b{display:block;font-size:18px;color:#065d52;margin-bottom:5px}
+.toolrow{padding:11px 6px;border-top:1px solid #dbe4e8;overflow-wrap:anywhere;font-size:14px;break-inside:avoid}
+.toolrow.active{background:#d4f6ed;color:#094d44;font-weight:bold}
+progress{display:block;width:100%;height:9px;margin:7px 0 0;accent-color:#087664}
+.toolrow progress{accent-color:#ba5925}
+.private button{margin:3px}.private p{margin:8px 0}
+@media(max-width:530px){.totals,.toolrow{grid-template-columns:1fr 1fr}.totals>div:last-child,.toolrow>div:last-child{grid-column:1/-1}}
+</style>
+<aside><b><i>◈</i> SecureForge</b><button id="home" class="on">Project Scan</button><button id="tools">Tools</button><button id="past">Reports</button></aside>
+<main><small>SECUREFORGE &nbsp; / &nbsp; LOCAL WORKSPACE</small>
+<div id="project"><h1>Project scan</h1><p>Choose your code. SecureForge runs the checks in order.</p>
+<article id="setup"><button id="local" class="on">Local folder</button> <button id="remote">Public GitHub</button>
+<section><input aria-label="Repository" id="path" placeholder="Select a project folder"><button id="browse">Browse…</button></section>
+<details id="localonly"><summary>Optional checks</summary><label><input type="checkbox" id="trusted"> I trust this local project. Allow build scripts and tests to run on this PC.</label><p>Only enable for reviewed code. Tests can change files and contact services.</p></details><button id="start">Start scan →</button><p id="status" role="status">Reports stay on this PC.</p></article><div id="result"></div></div>
+<div hidden id="library"><h1>Tools</h1><p>Shared across all projects. New folders appear automatically. Registered tools are verified before each scan.</p><article><label>Report heading &nbsp; <input id="brand" maxlength="70" placeholder="Company name"></label></article><article id="list"></article></div><div hidden id="archive"><h1>Reports</h1><p>Recent reviews on this PC · PDFs are saved in the reports folder</p><article id="pastlist"></article></div></main><script src="metrics.js"></script><script src="dashboard.js"></script><script src="app.js"></script>

@@ -58,6 +58,10 @@ Rows show tool status and raw finding counts. A compatible JSON adapter may prov
 
 Configure an MCP client with the absolute executable path and the single argument `--mcp`. The latest summary includes counts and statuses. Share one report explicitly to expose grouped rule identifiers and tool names. Ask the client to read shared findings and save a draft. Keep the panel open for automatic updates. Review the draft and stop sharing. Cloud clients can transmit shared data to their providers.
 
+## Testing evidence
+
+See the [offline Windows Sandbox results](tests/Web24-QA.md) for the local Web24 ZIP tested with synthetic fixtures. The maintainer performed this test separately from the automated build. It does not measure community adoption or certify other installer builds.
+
 ## Windows builds
 
 [GitHub Actions](https://github.com/waleed-khan13/SecureForge/actions/workflows/windows.yml) tests the dashboard with simulated data, checks stack detection, compiles Setup with a test manifest, and builds and tests the unsigned Rust desktop executable and MCP bridge on Windows. Successful main builds retain a desktop-only CI artifact for 14 days with a SHA-256 digest and commit ID. The test installer is never distributed. The offline scanner bundle is assembled separately and remains under redistribution review.

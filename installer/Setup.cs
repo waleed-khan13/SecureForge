@@ -8,6 +8,13 @@ using System.Windows.Forms;
 using System.Drawing;
 using Microsoft.Win32;
 using System.Linq;
+[assembly: System.Reflection.AssemblyTitle("SecureForge Setup")]
+[assembly: System.Reflection.AssemblyProduct("SecureForge")]
+[assembly: System.Reflection.AssemblyCompany("SecureForge contributors")]
+[assembly: System.Reflection.AssemblyCopyright("Copyright 2026 SecureForge contributors")]
+[assembly: System.Reflection.AssemblyVersion("0.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.4.0")]
 class Setup {
  static string source=AppDomain.CurrentDomain.BaseDirectory, home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SecureForge4");
  static string label="SecureForge Desktop 0.4 Web24", key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\SecureForge4";

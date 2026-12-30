@@ -63,3 +63,5 @@ Run `python tests/bridgecheck.py target/debug/secureforge.exe` after a debug bui
 ## License
 
 [MIT](LICENSE) covers original SecureForge code. Third-party components retain their own licenses. The project is an evaluation build. No signed public binary is included.
+
+[Code signing policy](CODE_SIGNING.md)

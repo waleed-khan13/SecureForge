@@ -1,0 +1,3 @@
+Use the absolute installed path to SecureForge.exe under %LOCALAPPDATA%\SecureForge4.
+Use --mcp for summary counts, explicitly shared rule IDs and one private draft. Cloud clients may transmit shared data.
+For Codex project scans use --mcp-codex instead. This adds start_scan and scan_report for local static checks. It returns relative paths, line numbers and rule IDs for the requested scan independently of dashboard sharing. Only enable it for approved projects. Review project access and tool permissions. Ask Codex to verify alerts, wait for explicit approval before source edits, and retest and rescan after changes. This approval is a client instruction, not a filesystem lock. Setup does not modify client accounts or settings.

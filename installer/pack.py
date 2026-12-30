@@ -9,7 +9,7 @@ def pack(dest,folders):
    first=k/folder
    assert first.exists(),first
    for p in ([first] if first.is_file() else first.rglob('*')):
-    if not p.is_file():continue
+    if not p.is_file() or (folder=='runtime' and p.is_relative_to(k/'runtime/web')):continue
     name=p.relative_to(k).as_posix()
     if '.git/' in name or '__pycache__' in name or name.endswith(('.pyc','.pdb','.tmp')):continue
     if p.name.lower() in ('.env','.npmrc','.gitconfig','credentials','.netrc','unins000.dat','user.config','.pypirc','id_rsa'):raise RuntimeError(name)

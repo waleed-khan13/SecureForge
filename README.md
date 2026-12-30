@@ -25,6 +25,18 @@ cargo run --locked
 
 Open **Project Scan**, select **Local folder**, choose the included fixtures directory and click **Start scan**. Zero findings from one tool does not certify a project. Keep project build checks disabled for unfamiliar code. Development builds use the checkout as their workspace. Release builds expect the tools, rules, reports directory and trust file next to the executable.
 
+## Web24 checks
+
+The full package has 24 checks. SecureForge detects source extensions and package declarations, then selects checks for matching inputs. React Hooks also runs on JSX. TypeScript ESLint checks selected syntax rules, not a full type build. Next.js ESLint uses a fixed rule subset. Oxlint uses the bundled JSON policy. Generated directories are excluded by default for these linters.
+
+To prepare the web dependencies in a provisioned Windows workspace, copy both manifests from web into runtime/web, run npm ci there and copy web/secure.cjs to tools/eslint/secure.cjs. Pin reviewed entry files using the example catalog. The release app payload includes runtime/web, so exclude that directory from the runtime ZIP. Compile fixtures/Hello.java with javac before staging the synthetic suite. Select the fixtures directory outside ignored directories. Enable trusted checks only after reviewing the samples. Some samples intentionally trigger alerts. The standalone installer includes the Java class and runtimes.
+
+Checkov supports Terraform, Dockerfiles and Kubernetes manifests. Trusted Playwright runs configured tests or checks local HTML titles and language attributes offline. ZAP passively reviews existing HAR or single-HAR ZIP inputs. No traffic means no passive traffic result.
+
+## Codex project review
+
+Use the installed executable with the single argument --mcp-codex and follow [the project review instructions](integrations/CODEX.md). This optional mode exposes rule IDs and relative locations for a requested local static scan without the dashboard sharing toggle. Codex can request any local project folder accessible to the process. Restrict tool access to projects you authorize. Client instructions require approval before changes and a subsequent rescan. The connector itself does not edit source. See [client configuration](integrations/README.md).
+
 ## Reading a scan
 
 - The dashboard shows the active file or batch when the adapter reports it. Project-wide scanners show their root directory and an activity bar. A skipped row explains which input the tool needs.
@@ -34,7 +46,7 @@ Open **Project Scan**, select **Local folder**, choose the included fixtures dir
 
 ## Tool coverage
 
-The registration helper handles Gitleaks, Opengrep, OSV-Scanner and Trivy. Offline OSV and Trivy require compatible local advisory databases. The included Opengrep rule is a minimal demonstration. Extended adapter paths are shown in [catalog.example.json](catalog.example.json). Provision the matching packages and runtimes before creating a local catalog.json and pinning executable hashes in trust.json. See [adapter code](src/adapters.py) for the expected layouts. Extended checks require the Python environment under tools/bandit/Scripts. PDF export uses Node and Playwright. Printing from the UI works independently.
+The registration helper handles Gitleaks, Opengrep, OSV-Scanner and Trivy. Offline OSV and Trivy require compatible local advisory databases. The local Opengrep policy contains example Python and web rules and provides limited coverage. Extended adapter paths are shown in [catalog.example.json](catalog.example.json). Provision the matching packages and runtimes before creating a local catalog.json and pinning executable hashes in trust.json. See [adapter code](src/adapters.py) for the expected layouts. Extended checks require the Python environment under tools/bandit/Scripts. PDF export uses Node and Playwright. Printing from the UI works independently.
 
 The other adapters cover Bandit, cargo-audit, Checkov, clang-tidy, Clippy, Cppcheck, ESLint, FindSecBugs, gosec, hadolint, PHPStan, Playwright, Roslyn, ShellCheck, SpotBugs and passive ZAP analysis of supplied test traffic. Builds and tests can execute project code. Run trusted checks only in a suitable environment. This app does not isolate arbitrary repositories.
 

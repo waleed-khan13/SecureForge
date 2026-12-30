@@ -57,5 +57,13 @@ $ErrorActionPreference="Stop"
  $ErrorActionPreference='Stop'
  if($rc -notin 0,1 -or !(Select-String -Path C:\Results\npm-log.txt -Pattern 'found [1-9]' -Quiet)){throw "npm offline check failed ($rc)"}
  Record-Result "PASS offline npm lookup (exit $rc)"
+ if(!(Select-String -Path C:\Results\ui.log -SimpleMatch 'Native UI smoke: true' -Quiet)){throw 'Desktop smoke failed'}
+ if(!(Test-Path C:\Results\sandbox.pdf)){throw 'PDF missing'}
+ $result=Get-Content C:\Results\verified.json -Raw -Encoding UTF8|ConvertFrom-Json
+ if($result.scans.Count -ne 24 -or @($result.scans|Where-Object status -ne 'Completed').Count){throw 'Expected 24 completed checks'}
+ foreach($name in 'react-hooks','next-eslint','typescript-eslint','oxlint'){
+  if(!($result.scans | Where-Object {$_.name -eq $name -and $_.items.Count -gt 0})){throw "No sample diagnostic for $name"}
+ }
+ Record-Result "PASS 24 checks and web diagnostics"
  Record-Result "Finished"
 }catch{Record-Result "$_ at $($_.InvocationInfo.ScriptLineNumber)"}

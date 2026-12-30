@@ -1,5 +1,5 @@
-const names={'osv-scanner':'OSV-Scanner','eslint':'ESLint','phpstan':'PHPStan','zap':'ZAP','gitleaks':'Gitleaks','trivy':'Trivy','cppcheck':'Cppcheck','gosec':'gosec','findsecbugs':'FindSecBugs'}
-const inputs={bandit:'Python (.py)', 'cargo-audit':'Cargo.lock',checkov:'Terraform (.tf)','clang-tidy':'C or C++ source',clippy:'Cargo.toml',cppcheck:'C or C++ source',eslint:'JavaScript or TypeScript',findsecbugs:'compiled Java (.class)',gosec:'go.mod',hadolint:'Dockerfile',phpstan:'PHP (.php)',playwright:'Playwright config',roslyn:'.csproj',shellcheck:'shell scripts (.sh or .bash)',spotbugs:'compiled Java (.class)',zap:'HAR test traffic', 'osv-scanner':'supported package manifest'}
+const names={'next-eslint':'Next.js ESLint','react-hooks':'React Hooks','typescript-eslint':'TypeScript ESLint',oxlint:'Oxlint','osv-scanner':'OSV-Scanner','eslint':'ESLint','phpstan':'PHPStan','zap':'ZAP','gitleaks':'Gitleaks','trivy':'Trivy','cppcheck':'Cppcheck','gosec':'gosec','findsecbugs':'FindSecBugs'}
+const inputs={'next-eslint':'Next.js project','react-hooks':'React or JSX','typescript-eslint':'TypeScript files',oxlint:'JS or TS source',bandit:'Python (.py)', 'cargo-audit':'Cargo.lock',checkov:'Terraform, Dockerfile or Kubernetes YAML','clang-tidy':'C or C++ source',clippy:'Cargo.toml',cppcheck:'C or C++ source',eslint:'JavaScript or TypeScript',findsecbugs:'compiled Java (.class)',gosec:'go.mod',hadolint:'Dockerfile',phpstan:'PHP (.php)',playwright:'Playwright config or HTML (offline smoke)',roslyn:'.csproj',shellcheck:'shell scripts (.sh or .bash)',spotbugs:'compiled Java (.class)',zap:'HAR test traffic', 'osv-scanner':'supported package manifest'}
 function activity(parent,msg){
  const x=msg.input||{},display=names[msg.active]||msg.active
  const root=msg.root||$('path').value
@@ -17,6 +17,7 @@ function board(parent,tools,finished,msg){
  const count=t=>t.items?.length??t.count??0
  const done=tools.filter(t=>t.status==='Completed')
  const peak=Math.max(1,...done.map(count))
+ if(msg?.stack?.length)el(parent,"p","Detected · "+msg.stack.join(" · "))
  const header=el(parent,'div','');header.className='totals'
  function stat(label,value){let col=el(header,'div','');el(col,'b',value);el(col,'div',label)}
  const skips=tools.filter(t=>t.status==='Not applicable').length
@@ -24,7 +25,7 @@ function board(parent,tools,finished,msg){
  stat('Raw findings',done.reduce((n,t)=>n+count(t),0))
  stat('Project score',finished?ratio(tools):'After scan')
  if(msg?.active)activity(parent,msg)
- if(finished)el(parent,'p',tools.length+' tools assessed · '+skips+' not applicable · '+(tools.length-skips-done.length)+' incomplete')
+ if(finished)el(parent,'p',tools.length+' tools assessed · '+skips+' not applicable · '+(tools.length-skips-done.length)+' incomplete · '+(tools.length>skips?Math.round(100*done.length/(tools.length-skips))+'% of applicable checks completed':'No applicable checks'))
 
  el(parent,'p',finished?'Bars show raw finding counts. Only native project points count toward the score.':'Checks run one at a time. Bars show raw finding counts.')
  const box=el(parent,'div','');box.className='tooltable'

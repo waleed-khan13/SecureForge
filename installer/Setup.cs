@@ -10,7 +10,7 @@ using Microsoft.Win32;
 using System.Linq;
 class Setup {
  static string source=AppDomain.CurrentDomain.BaseDirectory, home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SecureForge4");
- static string label="SecureForge Desktop 0.4", key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\SecureForge4";
+ static string label="SecureForge Desktop 0.4 Web24", key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\SecureForge4";
  static string shortcut=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"SecureForge 0.4.lnk");
  static string self=Application.ExecutablePath, log=Path.Combine(Path.GetTempPath(),"SecureForge4-setup.log");
  static bool silent;
@@ -52,7 +52,7 @@ class Setup {
  static void Install(){
   if(!Environment.Is64BitOperatingSystem)throw new Exception("Windows x64 is required.");
   if(Directory.Exists(home))throw new Exception("SecureForge 0.4 is already installed. Remove the existing build before reinstalling. Saved reports are preserved.");
-  if(new DriveInfo(Path.GetPathRoot(home)).AvailableFreeSpace<7800000000L)throw new Exception("At least 7.8 GB free disk space is required.");
+  if(new DriveInfo(Path.GetPathRoot(home)).AvailableFreeSpace<8500000000L)throw new Exception("At least 8.5 GB free disk space is required.");
   var names=Manifest.Files;
   for(int i=0;i<names.Length;i++){Say("Checking "+names[i],i*3);string path=Path.Combine(source,names[i]);if(!File.Exists(path)||Digest(path)!=Manifest.Hashes[i])throw new Exception("Missing or damaged file: "+names[i]);}
   var dir=Path.Combine(Path.GetDirectoryName(home),"sf-"+Guid.NewGuid().ToString("N").Substring(0,16));
@@ -107,7 +107,7 @@ class Setup {
   Application.EnableVisualStyles();
   form=new Form{Text=label,ClientSize=new Size(500,205),StartPosition=FormStartPosition.CenterScreen,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog,Font=new Font("Segoe UI",10)};
   form.Controls.Add(new Label{Text="SecureForge",Font=new Font("Segoe UI",19,FontStyle.Bold),Bounds=new Rectangle(25,16,440,45)});
-  status=new Label{Text="Install the desktop app and 20 tools for this user. 7.8 GB free space required.",Bounds=new Rectangle(27,66,443,48)};
+  status=new Label{Text="Install the desktop app and 24 checks for this user. 8.5 GB free space required.",Bounds=new Rectangle(27,66,443,48)};
   bar=new ProgressBar{Bounds=new Rectangle(28,122,444,8)};
   var button=new Button{Text="Install",Bounds=new Rectangle(345,150,127,36)};
   form.Controls.AddRange(new Control[]{status,bar,button});

@@ -33,7 +33,7 @@ if(lint?.status==='Completed'){
  el(a,'p','ESLint · '+metric(lint)+' · '+(generated?generated+' messages in build folders. Rescan for a source-only view.':data.includeGenerated===false?'Build folders excluded.':'')+' Warnings need review and do not confirm vulnerabilities.')
 }
 el(a,'p',(done&&done===relevant.length?'Checks finished':'Incomplete coverage')+' · Reconnaissance not tested')
-board(el(a,'div',''),data.scans,true)
+board(el(a,'div',''),data.scans,true,{stack:data.stack})
 findings(a,seen)
 if(data.stamp){let save=el(a,'button','Save branded PDF');save.className='on';save.onclick=async()=>{save.disabled=true;try{let dest=await invoke('export_pdf',{stamp:data.stamp,brand:localStorage.brand||'SecureForge'});s.textContent='Saved '+dest;save.textContent='PDF saved in Reports'}catch(e){s.textContent=String(e);save.textContent='Export failed · try Print'}finally{save.disabled=false}}}
 let b=el(a,'button','Print full report');b.id='print';b.onclick=()=>{

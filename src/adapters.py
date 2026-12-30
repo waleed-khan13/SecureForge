@@ -10,12 +10,14 @@ if portable:
  os.environ['PATH']=os.pathsep.join(str(runtime/f) for f in ('node','jdk/bin','dotnet','rust/bin','git/cmd'))+os.pathsep+os.environ['PATH']
  os.environ.update(JAVA_HOME=str(runtime/'jdk'),DOTNET_ROOT=str(runtime/'dotnet'),DOTNET_NOLOGO='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_MULTILEVEL_LOOKUP='0',CARGO_HOME=str(root/'work/cargo'),DOTNET_CLI_HOME=str(root/'work/dotnet'),RUSTC=str(runtime/'rust/bin/rustc.exe'),SF_BROWSER=str(runtime/'browser/chrome-headless-shell.exe'))
 
+web={'oxlint':'@oxlint/binding-win32-x64-msvc/oxlint.win32-x64-msvc.node','typescript-eslint':'@typescript-eslint/eslint-plugin/dist/index.js','react-hooks':'eslint-plugin-react-hooks/index.js','next-eslint':'@next/eslint-plugin-next/dist/index.js'}
 spec={
+ **{key:('*.js *.cjs *.mjs *.jsx *.ts *.cts *.mts *.tsx',entry) for key,entry in web.items()},
  'bandit':('*.py','Scripts/bandit.exe'),
- 'eslint':('*.js *.cjs *.mjs *.ts *.tsx *.jsx','node_modules/eslint/bin/eslint.js'),
+ 'eslint':('*.js *.cjs *.mjs *.ts *.tsx *.jsx *.mts *.cts','node_modules/eslint/bin/eslint.js'),
  'shellcheck':('*.sh *.bash','shellcheck.exe'),
  'hadolint':('Dockerfile Dockerfile.* *.dockerfile','hadolint.exe'),
- 'checkov':('*.tf *.tf.json','Scripts/checkov'),
+ 'checkov':('*.tf *.tf.json Dockerfile Dockerfile.* *.dockerfile *.yaml *.yml','Scripts/checkov'),
  'clang-tidy':('*.c *.cpp *.cc *.cxx','clang-tidy.exe'),
  'cppcheck':('*.cpp *.cc *.c *.cxx','cppcheck.exe'),
  'spotbugs':('*.class','spotbugs.jar'),
@@ -25,23 +27,24 @@ spec={
  'roslyn':('*.csproj','Microsoft.CodeAnalysis.NetAnalyzers.dll'),
  'cargo-audit':('Cargo.lock','cargo-audit.exe'),
  'gosec':('go.mod','gosec.exe'),
- 'playwright':('playwright.config.*','node_modules/playwright/cli.js'),
- 'zap':('*.har','zap-*.jar')}
+ 'playwright':('playwright.config.* *.html','node_modules/playwright/cli.js'),
+ 'zap':('*.har *.har.zip','zap-*.jar')}
 def locate(n):
+ if n in web:return runtime/'web/node_modules'/web[n]
  d=tools/n
  return next((p for p in d.rglob(spec[n][1]) if p.is_file()),None)
 if __name__=='__main__' and sys.argv[1]=='catalog':
  print(json.dumps({n:str(locate(n) or '') for n in spec}));sys.exit()
-n=sys.argv[1]; repo=P(sys.argv[2]);trusted=sys.argv[3]=='trusted';exe=P(sys.argv[4])
+n=sys.argv[1]; repo=P(sys.argv[2]);trusted=sys.argv[3]=='trusted';exe=P(sys.argv[4]) if n!='plan' else None
 out=[]
 def stop(s):
  print(json.dumps({'status':s}));sys.exit()
 def run(args,ok=(0,),cwd=root):
- e=dict(os.environ,GOPROXY='off',GOTOOLCHAIN='local',CHECKOV_SKIP_DOWNLOAD='true',DOTNET_CLI_TELEMETRY_OPTOUT='1',PYTHONNOUSERSITE='1')
+ e=dict(os.environ,SF_TEST_RUNNER=str(tools/'playwright/node_modules/playwright'),GOPROXY='off',GOTOOLCHAIN='local',CHECKOV_SKIP_DOWNLOAD='true',DOTNET_CLI_TELEMETRY_OPTOUT='1',PYTHONNOUSERSITE='1')
  if portable and str(args[0]) in ('java','dotnet','cargo'):
   args[0]=runtime/{'java':'jdk/bin/java.exe','dotnet':'dotnet/dotnet.exe','cargo':'rust/bin/cargo.exe'}[args[0]]
  if n=='gosec':e['PATH']=str(tools/'gosec/go/bin')+os.pathsep+e['PATH']
- p=sp.run(list(map(str,args)),cwd=cwd,env=e,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=None if n=="eslint" else sp.PIPE,timeout=300 if n=="checkov" else 180,creationflags=sp.CREATE_NO_WINDOW)
+ p=sp.run(list(map(str,args)),cwd=cwd,env=e,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=None if n=="eslint" or n in web else sp.PIPE,timeout=300 if n=="checkov" else 180,creationflags=sp.CREATE_NO_WINDOW)
  if p.returncode not in ok:stop('Check failed • exit '+str(p.returncode))
  return p.stdout.decode('utf8','replace'),(p.stderr or b'').decode('utf8','replace')
 def js(args,ok=(0,1),cwd=root):return json.loads(run(args,ok,cwd)[0])
@@ -53,17 +56,53 @@ def each(files):
  for i,f in enumerate(files):
   progress(f,i,len(files),'Checking input')
   yield f
+def detect():
+ stack=set()
+ matches=set()
+ for d,dirs,names in os.walk(repo):
+  dirs[:]=[x for x in dirs if x.lower() not in ('.git','.svn','.venv','node_modules','target','__pycache__','.next','.nuxt','.output','.svelte-kit','.turbo','.angular','.cache','coverage','dist','build','out') and not (P(d)/x).is_symlink() and not (P(d)/x).is_junction()]
+  for name in names:
+   f=P(d)/name
+   if f.is_symlink():continue
+   if name=='package.json':
+    try:
+     if f.stat().st_size>2000000:continue
+     data=json.loads(f.read_text(encoding='utf-8-sig'))
+     deps={k for field in ['dependencies','devDependencies','peerDependencies'] for k in (data.get(field) or {})}
+     if 'next' in deps:stack.update(['Next.js','React'])
+     if 'react' in deps:stack.add('React')
+    except (OSError,ValueError,TypeError,AttributeError):pass
+   if name.startswith('next.config.'):stack.update(['Next.js','React'])
+   ext=f.suffix.lower()
+   if ext in ('.jsx','.tsx'):stack.add('JSX')
+   if ext in ('.js','.mjs','.cjs','.jsx'):stack.add('JavaScript')
+   if ext in ('.ts','.mts','.cts','.tsx'):stack.add('TypeScript')
+   for k in spec.keys()-matches:
+    if any(f.match(m) for m in spec[k][0].split()):matches.add(k)
+ for k,label in [('bandit','Python'),('clippy','Rust'),('gosec','Go'),('roslyn','C#'),('phpstan','PHP'),('cppcheck','C/C++'),('spotbugs','Java bytecode'),('hadolint','Docker')]:
+  if k in matches:stack.add(label)
+ if 'Next.js' not in stack:matches.discard('next-eslint')
+ if 'React' not in stack and 'JSX' not in stack:matches.discard('react-hooks')
+ if 'TypeScript' not in stack:matches.discard('typescript-eslint')
+ if '--generated' in sys.argv:matches.update(['eslint','oxlint'])
+ return {'stack':sorted(stack),'skip':sorted(spec.keys()-matches)}
+if n=='plan':
+ print(json.dumps(detect()));sys.exit()
 def scan():
  files=[];last=0
  for d,dirs,names in os.walk(repo):
   if time.monotonic()-last>.2:
    progress(d,0,0,'Finding inputs');last=time.monotonic()
-  if n=='eslint' and '--generated' not in sys.argv[5:]:
+  if (n=='eslint' or n in web or n in ('checkov','playwright')) and '--generated' not in sys.argv[5:]:
    dirs[:]=[x for x in dirs if x.lower() not in ('.next','.nuxt','.output','.svelte-kit','.turbo','.angular','.cache','coverage','dist','build','out')]
   dirs[:]=[x for x in dirs if x not in ('.git','.svn','.venv','node_modules','target','__pycache__') and not (P(d)/x).is_symlink() and not (P(d)/x).is_junction()]
   for x in names:
    f=P(d)/x
    if not f.is_symlink() and any(f.match(m) for m in spec[n][0].split()):files.append(f)
+ if n=='typescript-eslint':files=[f for f in files if f.suffix.lower() in ('.ts','.tsx','.mts','.cts')]
+ if n=='playwright':
+  configs=[f for f in files if f.name.startswith('playwright.config.')]
+  files=configs or files
  if not files:stop('Not applicable')
  files.sort();progress(repo,0,0,'Checking project')
  if n in ['roslyn','clippy','playwright','phpstan','gosec','clang-tidy','spotbugs','findsecbugs','checkov'] and not trusted:stop('Trusted local project required')
@@ -74,8 +113,16 @@ def scan():
   for f in each(files):
    with tempfile.TemporaryDirectory(dir=root/'work',ignore_cleanup_errors=True) as tmp:
     d=P(tmp)
+    capture=f
+    if f.name.lower().endswith('.har.zip'):
+     import zipfile
+     with zipfile.ZipFile(f) as archive:
+      records=[entry for entry in archive.infolist() if entry.filename.lower().endswith('.har')]
+      if len(records)!=1 or records[0].file_size>64*1024*1024:stop('Expected one HAR up to 64 MiB')
+      capture=d/'recording.har'
+      capture.write_bytes(archive.read(records[0]))
     config={"env":{"contexts":[{"name":"Offline","urls":["https://example.invalid"]}],"parameters":{"failOnError":True,"failOnWarning":False}},"jobs":[
-      {"type":"import","parameters":{"type":"har","fileName":str(f),"sendRequests":False}},
+      {"type":"import","parameters":{"type":"har","fileName":str(capture),"sendRequests":False}},
       {"type":"passiveScan-wait","parameters":{"maxDuration":2}},
       {"type":"report","parameters":{"template":"traditional-json","reportDir":str(d),"reportFile":"local.json","displayReport":False}}]}
     (d/'plan.yaml').write_text(json.dumps(config),encoding='utf8')
@@ -90,20 +137,40 @@ def scan():
    r=js([exe.parent/'python.exe','-I','-m','bandit','-q','-f','json',*files[i:i+30]])
    if r.get('errors'):stop('Partial • parsing errors')
    for x in r['results']:add(x['test_id'],x['filename'],x['line_number'])
- elif n=='eslint':
-  for i in range(0,len(files),30):
-   data=js([node,root/'src/lint.cjs',i,len(files),*files[i:i+30]],ok=(0,),cwd=repo)
+ elif n=='oxlint':
+  for i in range(0,len(files),40):
+   progress(files[i],i,len(files),'Batch starting at')
+   r=js([node,runtime/'web/node_modules/oxlint/bin/oxlint','-c',root/'rules/oxlint.json','--disable-nested-config','--no-ignore','-f','json',*files[i:i+40]])
+   if r.get('number_of_files',0)==0:stop('No files processed')
+   for x in r['diagnostics']:
+    add(re.sub('[()]','-',x.get('code') or 'parse').strip('-'),(root/x['filename']).resolve(),((x.get('labels') or [{}])[0].get('span') or {}).get('line'))
+ elif n in web or n=='eslint':
+  i=0
+  while i<len(files):
+   batch=[];size=0
+   for f in files[i:]:
+    size+=len(str(f).encode('utf-16-le'))//2+4
+    if size>24000:break
+    batch.append(f)
+   if not batch:stop('File path too long')
+   data=js([node,root/'src/lint.cjs',n,i,len(files),*batch],ok=(0,),cwd=repo)
+   i+=len(batch)
    for r in data:
     for x in r['messages']:
      add(x['ruleId'] or 'ESLint parser',r['filePath'],x.get('line'))
      out[-1]['lintLevel']=x.get('severity')
  elif n=='checkov':
-  r=js([exe.parent/'python.exe','-I',exe,'-d',repo,'--framework','terraform','--skip-download','-o','json'])
-  summary=r.get('summary',r)
-  if summary.get('parsing_errors'):stop('Partial • Terraform parsing errors')
-  if summary.get('resource_count')==0:stop('Not applicable')
-  if not isinstance(r.get('results'),dict):stop('Unexpected Checkov output')
-  for x in r['results']['failed_checks']:add(x['check_id'],x['file_path'],x['file_line_range'][0])
+  processed=0
+  for f in each(files):
+   framework='terraform' if '.tf' in f.name else 'kubernetes' if f.suffix in ('.yaml','.yml') else 'dockerfile'
+   if framework=='kubernetes' and 'apiVersion:' not in f.read_text(encoding='utf8',errors='replace'):continue
+   r=js([exe.parent/'python.exe','-I',exe,'-f',f,'--framework',framework,'--skip-download','-o','json'])
+   summary=r.get('summary',r)
+   if summary.get('parsing_errors'):stop('Partial • configuration parsing errors')
+   if not summary.get('resource_count'):continue
+   processed+=1
+   for x in r['results']['failed_checks']:add(x['check_id'],f,x['file_line_range'][0])
+  if not processed:stop('Not applicable')
  elif n in ['shellcheck','hadolint']:
   for f in each(files):
    for x in js([exe,'-f','json',f]):add(('SC' if n=='shellcheck' else '')+str(x['code']),f,x['line'])
@@ -149,6 +216,9 @@ def scan():
    for x in r.get('Issues') or []:add(x['rule_id'],x['file'],x['line'].split('-')[0])
  elif n=='playwright':
   for f in each(files):
+   if f.suffix=='.html':
+    for finding in js([node,root/'src/html.cjs',f],ok=(0,)):add(finding,f)
+    continue
    r=js([node,exe,'test','--config',f,'--reporter=json'],cwd=f.parent)
    if r.get('errors') or not r['stats']['expected']+r['stats']['unexpected']:stop('Tests did not run')
    for i in range(r['stats']['unexpected']):add('Failed test '+str(i+1),f)

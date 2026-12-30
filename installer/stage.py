@@ -39,6 +39,7 @@ def runtimes():
  install(local/'osv-scalibr/npm/all.zip','cache/osv-scalibr/npm/all.zip')
  install('work/advisory-db','work/advisory-db')
  install('rules','rules')
+ install('runtime/web','runtime/web')
  install('fixtures','fixtures',('obj','bin','target','test-results'))
  install('C:/Program Files/nodejs/node.exe','runtime/node/node.exe')
  install('C:/Program Files/Microsoft/jdk-17.0.16.8-hotspot','runtime/jdk',('jmods','src.zip','demo','sample','man'))

@@ -15,7 +15,7 @@ for n in names[2:]+['AI-Clients.txt','START-HERE.txt']:shutil.copyfile(src/n,d/n
 hashes=[hashlib.file_digest((d/n).open('rb'),'sha256').hexdigest().upper() for n in names]
 (w/'Manifest.cs').write_text('class Manifest { public static string[] Files={'+','.join(map(json.dumps,names))+'}; public static string[] Hashes={'+','.join(map(json.dumps,hashes))+'}; }')
 subprocess.run([r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe','/nologo','/target:winexe','/platform:x64','/optimize+','/win32icon:icons\\icon.ico','/out:'+str(d/'Setup.exe'),'/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:Microsoft.CSharp.dll','installer\\Setup.cs',w/'Manifest.cs'],check=True)
-dest=P('dist/SecureForge-0.4-Live-x64.7z').resolve()
+dest=P('dist/SecureForge-0.4-Web24-x64.7z').resolve()
 exe=(w/'node_modules/7zip-bin/win/x64/7za.exe').resolve()
 assert not dest.exists()
 subprocess.run([exe,'a','-t7z','-mx=5','-md=64m','-mmt=4','-ms=on',dest,*names,'Setup.exe','AI-Clients.txt','START-HERE.txt'],cwd=d,check=True)

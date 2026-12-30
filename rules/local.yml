@@ -4,3 +4,25 @@ rules:
     message: Review debug mode before release
     severity: WARNING
     pattern: $APP.run(..., debug=True, ...)
+  - id: secureforge.web.production-debugger
+    languages: [javascript, typescript]
+    message: Review debugger statements before release
+    severity: WARNING
+    pattern: debugger;
+  - id: secureforge.web.dynamic-code
+    languages: [javascript, typescript]
+    message: Review runtime string compilation
+    severity: WARNING
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: new Function(...)
+  - id: secureforge.web.console-debug
+    languages: [javascript, typescript]
+    message: Check whether debug logging should ship
+    severity: INFO
+    pattern: console.debug(...)
+  - id: secureforge.web.react-html
+    languages: [javascript, typescript]
+    message: Confirm HTML rendering has reviewed sanitization
+    severity: WARNING
+    pattern: <$TAG ... dangerouslySetInnerHTML={$X} ... />

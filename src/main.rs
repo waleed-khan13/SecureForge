@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod ai;
+mod codex;
 mod grouping;
 use serde_json::{json, Value as V};
 use sha2::{Digest, Sha256};
@@ -398,6 +399,12 @@ fn review(path: String, trusted: bool, generated: bool) -> Result<V, String> {
     if !repo.is_absolute() || !repo.is_dir() {
         return Err("Choose an existing absolute folder".into());
     }
+    let plan = Command::new(base().join("tools/bandit/Scripts/python.exe"))
+        .creation_flags(0x08000000).current_dir(base())
+        .args(["-I","src/adapters.py","plan"]).arg(&repo)
+        .arg(if generated {"--generated"} else {"--source"})
+        .output().ok().filter(|o|o.status.success())
+        .and_then(|o|serde_json::from_slice::<V>(&o.stdout).ok()).unwrap_or(V::Null);
     let mut results = vec![];
     let queue = registry();
     let total = queue.len();
@@ -405,9 +412,13 @@ fn review(path: String, trusted: bool, generated: bool) -> Result<V, String> {
         return Err("No scanner catalog found. Check the SecureForge workspace.".into());
     }
     for (index, (n, (p, a))) in queue.into_iter().enumerate() {
+        if a=="extended" && plan["skip"].as_array().is_some_and(|list|list.iter().any(|x|x==&n)){
+            results.push(json!({"name":n,"status":"Not applicable","items":[]}));
+            continue;
+        }
         let message = format!("Checking {} • {} of {}", n, index + 1, total);
         if let Ok(mut state) = PROGRESS.lock() {
-            *state = Some(json!({"message":message,"active":n,"root":repo,"completed":results.iter().map(|x: &V|json!({"name":x["name"],"status":x["status"],"count":x["items"].as_array().map(Vec::len),"score":x["score"]})).collect::<Vec<_>>()}));
+            *state = Some(json!({"message":message,"stack":plan["stack"],"active":n,"root":repo,"completed":results.iter().map(|x: &V|json!({"name":x["name"],"status":x["status"],"count":x["items"].as_array().map(Vec::len),"score":x["score"]})).collect::<Vec<_>>()}));
         }
         eprintln!("{message}");
         results.push(match tool(&n, &p, &a, &repo, trusted, generated) {
@@ -427,7 +438,7 @@ fn review(path: String, trusted: bool, generated: bool) -> Result<V, String> {
         .unwrap()
         .as_nanos()
         .to_string();
-    let report = json!({"stamp":stamp,"grouped":grouped,"repository":location,"scans":results,"trusted":trusted,"includeGenerated":generated,"reconnaissance":"Not tested"});
+    let report = json!({"stack":plan["stack"],"stamp":stamp,"grouped":grouped,"repository":location,"scans":results,"trusted":trusted,"includeGenerated":generated,"reconnaissance":"Not tested"});
     let dir = base().join("reports");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     fs::write(dir.join(format!("{stamp}.json")), report.to_string()).map_err(|e| e.to_string())?;
@@ -530,8 +541,8 @@ fn main() {
     }
     let smoke = std::env::args().nth(1).as_deref() == Some("--smoke-ui");
     if let Some(path) = std::env::args().nth(1).filter(|_| !smoke) {
-        if path == "--mcp" {
-            ai::bridge();
+        if path == "--mcp" || path == "--mcp-codex" {
+            ai::bridge(path == "--mcp-codex");
             return;
         }
         let demo = path == "--test-local-fixtures";

@@ -1,5 +1,7 @@
 # SecureForge
 
+[![Windows build](https://github.com/waleed-khan13/SecureForge/actions/workflows/windows.yml/badge.svg)](https://github.com/waleed-khan13/SecureForge/actions/workflows/windows.yml) · [Code signing policy](CODE_SIGNING.md) · [Privacy policy](PRIVACY.md)
+
 A Windows desktop dashboard for local code checks. Choose a project and run the configured scanners one at a time. See each result separately, inspect grouped findings and print the report. Optional MCP access lets an AI client read a limited summary.
 
 **Source preview for Windows x64.** The repository includes the Rust/Tauri application, dashboard, adapter source, tests and packaging scripts. Scanner binaries, advisory snapshots, client credentials and private reports are excluded. A source checkout starts with an empty tool registry.
@@ -56,9 +58,13 @@ Rows show tool status and raw finding counts. A compatible JSON adapter may prov
 
 Configure an MCP client with the absolute executable path and the single argument `--mcp`. The latest summary includes counts and statuses. Share one report explicitly to expose grouped rule identifiers and tool names. Ask the client to read shared findings and save a draft. Keep the panel open for automatic updates. Review the draft and stop sharing. Cloud clients can transmit shared data to their providers.
 
+## Windows builds
+
+[GitHub Actions](https://github.com/waleed-khan13/SecureForge/actions/workflows/windows.yml) tests the dashboard with simulated data, checks stack detection, compiles Setup with a test manifest, and builds and tests the unsigned Rust desktop executable and MCP bridge on Windows. Successful main builds retain a desktop-only CI artifact for 14 days with a SHA-256 digest and commit ID. The test installer is never distributed. The offline scanner bundle is assembled separately and remains under redistribution review.
+
 ## Tests and distribution
 
-Run `python tests/bridgecheck.py target/debug/secureforge.exe` after a debug build. For dashboard simulation install Playwright locally and run `node tests/dashboard.cjs` with Edge installed. The [installer scripts](installer) are maintainer tooling for a pre-provisioned workspace. They require local runtimes, pinned scanner packages, databases and an offline WebView2 installer. Review staging paths carefully. Never publish your workspace, local trust files, credentials, generated reports or unreviewed third-party archives.
+Run `python tests/bridgecheck.py target/debug/secureforge.exe` after a debug build. For dashboard simulation run npm ci --prefix tests --ignore-scripts and then `node tests/dashboard.cjs` with Edge installed. The [installer scripts](installer) are maintainer tooling for a pre-provisioned workspace. They require local runtimes, pinned scanner packages, databases and an offline WebView2 installer. Review staging paths carefully. Never publish your workspace, local trust files, credentials, generated reports or unreviewed third-party archives.
 
 ## License
 

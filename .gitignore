@@ -28,3 +28,4 @@
 *.key
 *.bak
 /workspace.txt
+/tests/node_modules/

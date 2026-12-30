@@ -2,7 +2,7 @@
 
 SecureForge Web24 is unsigned. No certificate has been approved for this project. We are evaluating [SignPath Foundation](https://signpath.org/terms) for free open-source signing.
 
-Repository maintainers review contributions. The repository owner approves signing and publication for a specific commit and verifiable build. Use MFA for both services.
+The current maintainer, reviewer and release approver is [@waleed-khan13](https://github.com/waleed-khan13). The maintainer reviews external contributions and manually approves signing and publication for a specific commit and verifiable build. Use MFA for both services.
 
 ## Signing order
 
@@ -12,6 +12,8 @@ Repository maintainers review contributions. The repository owner approves signi
 4. Publish only after distribution issues are resolved. Include the checksum and corresponding source instructions alongside each release.
 
 ## Privacy
+
+See the [privacy policy](PRIVACY.md) for local storage, client access and external services.
 
 Reports and drafts reside in the local workspace. Public imports contact GitHub. Trusted checks can execute project scripts, change files and contact services. Scanner and runtime behavior depends on third-party software. Review project scripts and network policy first.
 

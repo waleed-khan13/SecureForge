@@ -90,8 +90,8 @@ def build(root):
             'System.Windows.Forms', 'System.Drawing', 'Microsoft.CSharp']
     subprocess.run([r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe',
                     '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
-                    '/win32icon:icons/icon.ico', '/out:'+str(bundle/'Setup.exe'),
-                    *['/r:'+r+'.dll' for r in refs], 'installer/Setup.cs', manifest],
+                    '/win32icon:'+str(Path('icons/icon.ico').resolve()), '/out:'+str(bundle/'Setup.exe'),
+                    *['/r:'+r+'.dll' for r in refs], Path('installer/Setup.cs').resolve(), manifest],
                    check=True)
     output = root/'output'
     output.mkdir()

@@ -1,7 +1,7 @@
 import json,hashlib,shutil,os
 from pathlib import Path as P
 kit=P('work/portable/kit')
-for n in ['src/adapters.py','src/pdf.cjs','src/metrics.js','README.md','integrations/README.md']:
+for n in ['src/adapters.py','src/pdf.cjs','src/metrics.js','src/lint.cjs','README.md','integrations/README.md']:
  (kit/n).parent.mkdir(exist_ok=True,parents=True)
  shutil.copyfile(n,kit/n)
 shutil.copyfile('target/release/secureforge.exe',kit/'SecureForge.exe')

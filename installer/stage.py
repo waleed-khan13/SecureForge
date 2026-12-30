@@ -36,6 +36,7 @@ def runtimes():
   install(x,x);print(x,flush=True)
  install(local/'trivy/db','cache/trivy/db')
  install(local/'osv-scalibr/PyPI/all.zip','cache/osv-scalibr/PyPI/all.zip')
+ install(local/'osv-scalibr/npm/all.zip','cache/osv-scalibr/npm/all.zip')
  install('work/advisory-db','work/advisory-db')
  install('rules','rules')
  install('fixtures','fixtures',('obj','bin','target','test-results'))

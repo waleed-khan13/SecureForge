@@ -100,21 +100,39 @@ fn inventory() -> V {
     let trust = read(&base().join("trust.json"));
     V::Array(registry().into_iter().map(|(n,(p,a))|json!({"name":n,"adapter":a,"state":if !p.is_file(){"Missing"}else if trust[&n].is_string(){"Registered"}else{"Needs approval"}})).collect())
 }
-fn tool(n: &str, p: &Path, a: &str, repo: &Path, trusted: bool) -> Result<V, String> {
+fn tool(n: &str, p: &Path, a: &str, repo: &Path, trusted: bool, generated: bool) -> Result<V, String> {
     let root = base();
     let trust = read(&root.join("trust.json"));
     if a == "extended" {
         if p.is_file() && (trust[n].as_str().is_none() || hash(p).as_deref() != trust[n].as_str()) {
             return Err("Needs approval".into());
         }
-        let o = Command::new(root.join("tools/bandit/Scripts/python.exe"))
+        let mut child = Command::new(root.join("tools/bandit/Scripts/python.exe"))
             .creation_flags(0x08000000)
             .current_dir(&root)
             .args(["-I", "src/adapters.py", n])
             .arg(repo)
             .arg(if trusted { "trusted" } else { "static" })
             .arg(p)
-            .output()
+            .args(if generated {vec!["--generated"]} else {vec![]})
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        let stderr=child.stderr.take().ok_or("Missing progress stream")?;
+        let monitor=std::thread::spawn(move || {
+            use std::io::BufRead;
+            for line in std::io::BufReader::new(stderr).lines().map_while(Result::ok) {
+                if let Some(raw)=line.strip_prefix("SF:") {
+                    if let Ok(v)=serde_json::from_str::<V>(raw){
+                        if let Ok(mut state)=PROGRESS.lock(){if let Some(s)=state.as_mut(){s["input"]=v;}}
+                    }
+                }
+            }
+        });
+        let result=child.wait_with_output();
+        let _=monitor.join();
+        let o=result
             .map_err(|e| e.to_string())?;
         let v: V = serde_json::from_slice(&o.stdout).map_err(|_| "Adapter error")?;
         if let Some(msg) = v["status"].as_str() {
@@ -179,6 +197,13 @@ fn tool(n: &str, p: &Path, a: &str, repo: &Path, trusted: bool) -> Result<V, Str
         && String::from_utf8_lossy(&o.stderr).contains("No package sources found")
     {
         return Err("Not applicable".into());
+    }
+    if a=="osv-scanner" && !o.status.success(){
+        let error=String::from_utf8_lossy(&o.stderr);
+        if let Some((_,suffix))=error.split_once("could not load db for "){
+            let eco=suffix.split_whitespace().next().unwrap_or("required");
+            return Err(format!("Offline database unavailable • {}",eco.chars().take(32).collect::<String>()));
+        }
     }
     if !o.status.success() && !(a == "osv-scanner" && o.status.code() == Some(1)) {
         return Err(format!(
@@ -300,7 +325,7 @@ fn normalize(a: &str, v: &V) -> Result<V, String> {
     }
     Ok(V::Array(findings))
 }
-fn review(path: String, trusted: bool) -> Result<V, String> {
+fn review(path: String, trusted: bool, generated: bool) -> Result<V, String> {
     let trusted = trusted
         && !path.starts_with("https://")
         && !path.starts_with(r"\\")
@@ -382,10 +407,10 @@ fn review(path: String, trusted: bool) -> Result<V, String> {
     for (index, (n, (p, a))) in queue.into_iter().enumerate() {
         let message = format!("Checking {} • {} of {}", n, index + 1, total);
         if let Ok(mut state) = PROGRESS.lock() {
-            *state = Some(json!({"message":message,"active":n,"completed":results.iter().map(|x: &V|json!({"name":x["name"],"status":x["status"],"count":x["items"].as_array().map(Vec::len),"score":x["score"]})).collect::<Vec<_>>()}));
+            *state = Some(json!({"message":message,"active":n,"root":repo,"completed":results.iter().map(|x: &V|json!({"name":x["name"],"status":x["status"],"count":x["items"].as_array().map(Vec::len),"score":x["score"]})).collect::<Vec<_>>()}));
         }
         eprintln!("{message}");
-        results.push(match tool(&n, &p, &a, &repo, trusted) {
+        results.push(match tool(&n, &p, &a, &repo, trusted, generated) {
             Ok(items) if items.is_object()=>json!({"name":n,"status":"Completed","items":items["items"],"score":items["score"]}),
             Ok(items) => json!({"name":n,"status":"Completed","items":items}),
             Err(err) => json!({"name":n,"status":err,"items":[]}),
@@ -402,18 +427,18 @@ fn review(path: String, trusted: bool) -> Result<V, String> {
         .unwrap()
         .as_nanos()
         .to_string();
-    let report = json!({"stamp":stamp,"grouped":grouped,"repository":location,"scans":results,"trusted":trusted,"reconnaissance":"Not tested"});
+    let report = json!({"stamp":stamp,"grouped":grouped,"repository":location,"scans":results,"trusted":trusted,"includeGenerated":generated,"reconnaissance":"Not tested"});
     let dir = base().join("reports");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     fs::write(dir.join(format!("{stamp}.json")), report.to_string()).map_err(|e| e.to_string())?;
     Ok(report)
 }
 #[tauri::command]
-async fn scan(path: String, trusted: bool) -> Result<V, String> {
+async fn scan(path: String, trusted: bool, generated: Option<bool>) -> Result<V, String> {
     if let Ok(mut state) = PROGRESS.lock() {
         *state = None;
     }
-    tauri::async_runtime::spawn_blocking(move || review(path, trusted))
+    tauri::async_runtime::spawn_blocking(move || review(path, trusted, generated.unwrap_or(false)))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -515,7 +540,7 @@ fn main() {
         } else {
             path
         };
-        match review(chosen, demo) {
+        match review(chosen, demo, false) {
             Ok(v) => println!("{v}"),
             Err(e) => {
                 eprintln!("{e}");
@@ -581,7 +606,7 @@ fn adapter_contracts() {
 #[test]
 #[ignore]
 fn trusted_fixture() {
-    let v = review(base().join("fixtures").to_str().unwrap().into(), true).unwrap();
+    let v = review(base().join("fixtures").to_str().unwrap().into(), true, false).unwrap();
     for r in v["scans"].as_array().unwrap() {
         println!("{} {}", r["name"], r["status"])
     }

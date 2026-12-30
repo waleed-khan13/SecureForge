@@ -2,7 +2,7 @@ import zipfile,pathlib,hashlib,re,json
 P=pathlib.Path
 w=P('work/portable')
 src=w/'in'
-out=P('dist/SecureForge-0.4.0-Dashboard-Windows-x64.zip')
+out=P('dist/SecureForge-0.4.0-Live-Windows-x64.zip')
 manifest=re.findall(r'"([A-F0-9]{64})"',(w/'Manifest.cs').read_text())
 names=['scanners.zip','runtime.zip','app.zip','WebView2.exe','Setup.exe','START-HERE.txt','AI-Clients.txt']
 assert len(manifest)==4

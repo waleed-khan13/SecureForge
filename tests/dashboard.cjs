@@ -18,15 +18,24 @@ assert.equal(metric(tools[4]),'1 errors · 1 warnings')
  if(k==='inventory')return rows.map(x=>({...x,state:'Registered',score:null}))
  if(k==='share_report'){window.sel=o.stamp;return o.stamp}
  if(k==='ai_state')return {selected:window.sel||'',draft:window.draft||''}
- if(k==='scan'){await new Promise(r=>setTimeout(r,2200));return {scans:rows,stamp:'1999999999999999999',grouped:[]}}
- if(k==='progress')return {active:rows[1].name,message:'running',completed:[rows[0]]}
+ if(k==='scan'){await new Promise(r=>setTimeout(r,2200));return {scans:rows,stamp:'1999999999999999999',grouped:Array.from({length:120},(_,i)=>({id:'example-'+i,file:'src/demo.js',line:i+1,tools:['eslint']}))}}
+ if(k==='progress')return {active:rows[1].name,message:'running',input:{phase:'Checking file',source:'src/demo.js',done:3,total:10},completed:[rows[0]]}
  }}}
  },tools)
  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('ui/index.html')).href)
  assert.equal(await p.locator('.toolrow').count(),20)
  await p.fill('#path','D:/demo');await p.click('#start')
  await p.waitForSelector('.active');assert.equal(await p.locator('.active').count(),1)
+ assert.equal(await p.locator('.active progress').getAttribute('value'),'3')
+ assert.match(await p.innerText('.active'),/src\/demo.js/)
  await p.waitForSelector('#print')
+ await p.click('.findings summary')
+ await p.waitForSelector('.matches .row')
+ assert.equal(await p.locator('.matches .row').count(),10)
+ await p.getByText('Next',{exact:true}).click()
+ assert.match(await p.innerText('.findings'),/11–20 of 120/)
+ await p.fill('.findings input','example-119')
+ assert.equal(await p.locator('.matches .row').count(),1)
  assert.equal(await p.locator('.toolrow').count(),20)
  assert((await p.innerText('.totals')).includes('320 / 400 points'))
  await p.click('.private summary');await p.getByText('Share for AI review',{exact:true}).click()

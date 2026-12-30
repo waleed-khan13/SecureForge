@@ -37,10 +37,25 @@ $ErrorActionPreference="Stop"
   elseif($LASTEXITCODE){Record-Result "PDF failed"}
  }
  Run-Checks
+ $probe=Join-Path $env:TEMP 'sf-test-input'
+ New-Item -ItemType Directory -Path "$probe\.next" -Force | Out-Null
+ 'const demo = 1' |Set-Content "$probe\sample.js" -Encoding Ascii
+ 'function unfinished( {' |Set-Content "$probe\.next\generated.js" -Encoding Ascii
+ '{"name":"sample","version":"1.0.0","lockfileVersion":3,"packages":{"":{"name":"sample","version":"1.0.0","dependencies":{"lodash":"4.17.21"}},"node_modules/lodash":{"version":"4.17.21"}}}'|Set-Content "$probe\package-lock.json" -Encoding Ascii
+ $python="$app\tools\bandit\Scripts\python.exe"
+ $lintArgs=@('-I','src\adapters.py','eslint',$probe,'static',"$app\tools\eslint\node_modules\eslint\bin\eslint.js")
+ $ErrorActionPreference='Continue'
+ $normal=& $python @lintArgs 2>C:\Results\default-stream.txt
+ $generated=& $python @lintArgs --generated 2>C:\Results\extra-stream.txt
+ $ErrorActionPreference='Stop'
+ if($normal.Trim() -ne '[]' -or $generated -notmatch 'ESLint parser' -or !(Select-String -Path C:\Results\default-stream.txt -SimpleMatch 'sample.js' -Quiet)){throw 'ESLint scope or progress failed'}
+ Record-Result 'PASS ESLint active file, build exclusion and opt-in'
+ $env:LOCALAPPDATA="$app\cache"
+ $ErrorActionPreference='Continue'
+ & "$app\tools\osv-scanner\osv-scanner.exe" scan source --offline --offline-vulnerabilities --format json -L "$probe\package-lock.json" 2>C:\Results\npm-log.txt >C:\Results\npm.json
+ $rc=$LASTEXITCODE
+ $ErrorActionPreference='Stop'
+ if($rc -notin 0,1 -or !(Select-String -Path C:\Results\npm-log.txt -Pattern 'found [1-9]' -Quiet)){throw "npm offline check failed ($rc)"}
+ Record-Result "PASS offline npm lookup (exit $rc)"
  Record-Result "Finished"
 }catch{Record-Result "$_ at $($_.InvocationInfo.ScriptLineNumber)"}
-
-
-
-
-

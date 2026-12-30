@@ -25,6 +25,13 @@ cargo run --locked
 
 Open **Project Scan**, select **Local folder**, choose the included fixtures directory and click **Start scan**. Zero findings from one tool does not certify a project. Keep project build checks disabled for unfamiliar code. Development builds use the checkout as their workspace. Release builds expect the tools, rules, reports directory and trust file next to the executable.
 
+## Reading a scan
+
+- The dashboard shows the active file or batch when the adapter reports it. Project-wide scanners show their root directory and an activity bar. A skipped row explains which input the tool needs.
+- Open **View findings** to filter by tool, search by file or rule, or page through ten groups at a time. Print retains the full report.
+- ESLint uses a fixed security policy. It excludes generated folders such as .next, dist, build and coverage by default. Use Optional checks to include them. Dependencies in node_modules remain excluded. Warning counts are review signals, not confirmed vulnerabilities.
+- Staging an offline release requires both PyPI and npm OSV snapshots in the local osv-scalibr cache. Neither database is committed. See [compact packaging](installer/COMPACT.md).
+
 ## Tool coverage
 
 The registration helper handles Gitleaks, Opengrep, OSV-Scanner and Trivy. Offline OSV and Trivy require compatible local advisory databases. The included Opengrep rule is a minimal demonstration. Extended adapter paths are shown in [catalog.example.json](catalog.example.json). Provision the matching packages and runtimes before creating a local catalog.json and pinning executable hashes in trust.json. See [adapter code](src/adapters.py) for the expected layouts. Extended checks require the Python environment under tools/bandit/Scripts. PDF export uses Node and Playwright. Printing from the UI works independently.

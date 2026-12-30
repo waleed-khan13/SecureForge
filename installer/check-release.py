@@ -4,7 +4,7 @@ from hashlib import file_digest,sha256
 import zipfile,sys,subprocess,tempfile,io
 
 root=Path(__file__).resolve().parents[1]
-package=root/'dist/SecureForge-0.4.0-Dashboard-Windows-x64.zip'
+package=root/'dist/SecureForge-0.4.0-Live-Windows-x64.zip'
 def digest(stream):
     return file_digest(stream,'sha256').hexdigest().upper()
 

@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import zipfile
 
+import npm_notices
+
 SEED = 'ed0adb5b608103983c9a3d5568ae7621bdd4c793d998100df062b0f4f7ce4b12'
 PAYLOAD = ['scanners.zip', 'runtime.zip', 'app.zip', 'WebView2.exe']
 
@@ -50,6 +52,13 @@ def build(root):
     bundle.mkdir()
     subprocess.run(['7z', 'x', seed, '-o'+str(bundle)], check=True)
     seed.unlink()
+    guide = bundle/'START-HERE.txt'
+    guide.write_text(guide.read_text(encoding='utf-8').replace(
+        'Extract the entire ZIP into a short local folder.',
+        'Extract the entire 7z archive into a short local folder.') +
+        '\nInternal evaluation only. Redistribution review is pending. '
+        'See integrations/licenses after installation.\n', encoding='utf-8')
+    notices = npm_notices.create(bundle)
     replacements = {'SecureForge.exe': 'target/release/secureforge.exe',
                     'integrations/PRIVACY.md': 'PRIVACY.md',
                     'integrations/CODE_SIGNING.md': 'CODE_SIGNING.md',
@@ -58,6 +67,8 @@ def build(root):
         replacements['src/'+name] = 'src/'+name
     with (zipfile.ZipFile(bundle/'app.zip') as old,
           zipfile.ZipFile(root/'new.zip', 'x', zipfile.ZIP_DEFLATED) as new):
+        new.writestr('integrations/licenses/npm-notices.txt', notices)
+        new.write('installer/source-candidates.json', 'integrations/licenses/source-candidates.json')
         for entry in old.infolist():
             if entry.filename not in replacements:
                 new.writestr(entry, old.read(entry))
@@ -65,6 +76,10 @@ def build(root):
             new.write(source, name)
     (root/'new.zip').replace(bundle/'app.zip')
     verify(bundle)
+    with zipfile.ZipFile(bundle/'app.zip') as app:
+        for name, source in replacements.items():
+            if app.read(name) != Path(source).read_bytes():
+                raise ValueError(name)
     hashes = {n: digest(bundle/n).upper() for n in PAYLOAD}
     manifest = root/'Manifest.cs'
     manifest.write_text('class Manifest { public static string[] Files={' +
@@ -97,4 +112,3 @@ def build(root):
 
 if __name__ == '__main__':
     build(Path(os.environ['RUNNER_TEMP']).resolve())
-

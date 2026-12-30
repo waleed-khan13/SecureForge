@@ -23,3 +23,17 @@ The builder stores scanner and runtime entries without inner compression, rebuil
 - Treat the current build as unsigned. A signed build needs a signing step before the final archive is created. Verify signatures and hashes, then test the exact archive on a clean Windows x64 guest.
 - Check the finished file is below the per-asset limit and supply its SHA-256 alongside it. Never include the working directory, real repositories, reports, user settings or credentials.
 - On the receiving PC, extract the complete archive to a short local path with about 7 GB free for extraction and at least 12 GB additional system drive space. Run Setup.exe once. Keep the inner ZIP files intact.
+
+## Private Web24 Actions build
+
+The manual Offline Web24 workflow runs in the private SecureForge-build-inputs repository. Only maintainers with access can run it on main. Pin the reviewed public SecureForge commit in the checkout step before dispatch. The public Windows workflow has no access to the private seed.
+
+The private job tests and builds the pinned desktop, checks MCP, downloads the 37 parts from the private web24-input-v1 release and runs installer/offline.py with Python 3.11 or later, 7-Zip and the Windows framework compiler. The seed hash pins the scanner binaries, offline snapshots, runtimes and fixtures. Updating those requires a fresh inventory and a new seed. Only the selected application files and installer are rebuilt. A build requires network access. Local installation requires the entire archive and a compatible extractor and does not fetch scanners.
+
+The job verifies the inner ZIPs and 24 registered entry point digests, generates the Setup manifest and tests the solid archive. The private draft contains a single install archive, a SHA-256 file and build.json. An archive test does not demonstrate that all checks ran. Repeat the disconnected Windows guest test on the exact candidate before promotion.
+
+### Distribution review
+
+Keep the draft private. The npm index maps the seed manifest inventory to license, attribution and README files. It does not establish complete transitive coverage. The source-candidates.json digests identify upstream evidence and do not fulfill a corresponding source obligation by themselves.
+
+Record publisher authorization for the actual Visual C++ files, assess the .NET SDK terms and end-user agreement, or replace those payloads with reviewed alternatives. Match Git for Windows components, scanners and JDK to source and build instructions. Review browser and advisory data terms, native libraries, bundled dependencies and the final notices against the candidate hash. No step promotes the draft to a public release.

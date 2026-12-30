@@ -1,0 +1,51 @@
+{
+  "status": "Candidate references only. Matching of source, build instructions and dependency coverage is incomplete.",
+  "sources": [
+    {
+      "url": "https://codeload.github.com/koalaman/shellcheck/tar.gz/refs/tags/v0.12.0",
+      "sha256": "613e86f171ea29e9078e0503c7a97e0059fec6f9d77f10e314d7c7aea81dac2a"
+    },
+    {
+      "url": "https://codeload.github.com/hadolint/hadolint/tar.gz/refs/tags/v2.17.0",
+      "sha256": "1ffecf2c5998df2d0650c4df0a283b409efe0794dd83d2b75614e15183863c99"
+    },
+    {
+      "url": "https://codeload.github.com/danmar/cppcheck/tar.gz/refs/tags/2.23.0",
+      "sha256": "ea25fe22db2b8570f8a08b38ffd1d669ef08428a84e64a22089e5a9c5a1d17b6"
+    },
+    {
+      "url": "https://codeload.github.com/git-for-windows/git/tar.gz/refs/tags/v2.45.1.windows.1",
+      "sha256": "6e3c48cfc99cb8edbee77d6e109b1f33179f9ab92e19c9cec81b0e90bc5d9ba6"
+    },
+    {
+      "url": "https://codeload.github.com/opengrep/opengrep/tar.gz/refs/tags/v2.2.0",
+      "sha256": "4a4eee642d947521883507b5ff1a9fc9ca2fe59f0b1626566f47a8d151740faa"
+    },
+    {
+      "url": "https://codeload.github.com/find-sec-bugs/find-sec-bugs/tar.gz/refs/tags/version-1.14.0",
+      "sha256": "49ccf4f19b4f0e241c87d1f9f782af0956779c0abc919a23ae539b7659313315"
+    }
+  ],
+  "git_windows": [
+    {
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.45.1.windows.1/package-versions.txt",
+      "sha256": "c2e984a916b76e02f92653edb75c1a10a1f217ac96fcad42e1b573d41024e2d3"
+    },
+    {
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.45.1.windows.1/PKGBUILD.v2.45.1.windows.1",
+      "sha256": "19d4fdc4547f2c7216d398d6314e961796d505d04cf16fb689451d3ff1ae948b"
+    },
+    {
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.45.1.windows.1/MINGW-packages.bundle",
+      "sha256": "c36a6011df0704657ec6c2d443eafdf39f907f7e9a29706c93010163a9a66c40"
+    },
+    {
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.45.1.windows.1/mingw-w64-git-2.45.1.1.965b16798d-1.src.tar.gz",
+      "sha256": "2b814f915f04c2e1d31ec6981a5b951f98970efb82141b2574a2445b010af9c1"
+    },
+    {
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.45.1.windows.1/mingw-w64-git-2.45.1.1.965b16798d-1.src.tar.gz.sig",
+      "sha256": "33de1237e4828f5452eb8b5f897219667b56b0cfa476ed6806d5c1ae38c70086"
+    }
+  ]
+}

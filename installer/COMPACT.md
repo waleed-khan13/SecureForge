@@ -37,3 +37,11 @@ The job verifies the inner ZIPs and 24 registered entry point digests, generates
 Keep the draft private. The npm index maps the seed manifest inventory to license, attribution and README files. It does not establish complete transitive coverage. The source-candidates.json digests identify upstream evidence and do not fulfill a corresponding source obligation by themselves.
 
 Record publisher authorization for the actual Visual C++ files, assess the .NET SDK terms and end-user agreement, or replace those payloads with reviewed alternatives. Match Git for Windows components, scanners and JDK to source and build instructions. Review browser and advisory data terms, native libraries, bundled dependencies and the final notices against the candidate hash. No step promotes the draft to a public release.
+
+## Optional managed C# source profile
+
+For an internal trial without Git for Windows or the .NET SDK in the runtime ZIP, set SF_MANAGED_INPUTS to a local directory with the two NuGet packages pinned in portable_runtime.py. Obtain the exact files from NuGet, check both signatures with dotnet nuget verify, and keep the original names in lowercase. The packager checks SHA-256 before loading either package. Use a fresh directory for temporary ZIPs. Keep the full profile available for projects requiring MSBuild.
+
+This profile uses the .NET Framework already present on the tested Windows image. Roslyn compiles simple Microsoft.NET.Sdk net10.0 source projects into a temporary library using the bundled reference assemblies and analyzers. It does not run MSBuild, NuGet restore or project-generated targets. Results are source diagnostics and may differ from a project build. Projects with explicit references or custom compilation inputs should use the full profile. Remote cloning in the reduced profile uses Git for Windows under Program Files on the host.
+
+Run python tests/managed_offline.py PATH_TO_EXTRACTED_PACKAGE to verify the tool catalog, the managed analyzer, and SDK and Git exclusions. Follow with the offline guest test and a separate warning fixture. These checks are independent of redistribution eligibility. Both profiles remain internal candidates until the remaining rights and source review is complete.

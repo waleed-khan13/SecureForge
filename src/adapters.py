@@ -43,6 +43,7 @@ def run(args,ok=(0,),cwd=root):
  e=dict(os.environ,SF_TEST_RUNNER=str(tools/'playwright/node_modules/playwright'),GOPROXY='off',GOTOOLCHAIN='local',CHECKOV_SKIP_DOWNLOAD='true',DOTNET_CLI_TELEMETRY_OPTOUT='1',PYTHONNOUSERSITE='1')
  if portable and str(args[0]) in ('java','dotnet','cargo'):
   args[0]=runtime/{'java':'jdk/bin/java.exe','dotnet':'dotnet/dotnet.exe','cargo':'rust/bin/cargo.exe'}[args[0]]
+ if n=='checkov':e['GIT_PYTHON_REFRESH']='quiet'
  if n=='gosec':e['PATH']=str(tools/'gosec/go/bin')+os.pathsep+e['PATH']
  p=sp.run(list(map(str,args)),cwd=cwd,env=e,stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=None if n=="eslint" or n in web else sp.PIPE,timeout=300 if n=="checkov" else 180,creationflags=sp.CREATE_NO_WINDOW)
  if p.returncode not in ok:stop('Check failed • exit '+str(p.returncode))
@@ -88,6 +89,42 @@ def detect():
  return {'stack':sorted(stack),'skip':sorted(spec.keys()-matches)}
 if n=='plan':
  print(json.dumps(detect()));sys.exit()
+def managed_scan(project):
+ import tempfile
+ managed=runtime/'managed'
+ tree=ET.parse(project).getroot()
+ values={e.tag.split('}')[-1]:e.text or '' for e in tree.iter()}
+ if any(k in values for k in ('PackageReference','ProjectReference','Reference','TargetFrameworks','Compile','FrameworkReference','Import','Analyzer')) or tree.get('Sdk')!='Microsoft.NET.Sdk':
+  stop('Full project SDK and dependencies required')
+ framework=values.get('TargetFramework','')
+ refs=sorted(p for p in (managed/'packs').glob('*/ref/*') if p.name==framework)
+ if not refs:stop('No bundled references for this target framework')
+ sources=[]
+ for folder,dirs,names in os.walk(project.parent):
+  dirs[:]=[d for d in dirs if d.lower() not in ('bin','obj','.git','node_modules') and not (P(folder)/d).is_symlink() and not (P(folder)/d).is_junction()]
+  sources.extend(P(folder)/name for name in names if name.lower().endswith('.cs') and not (P(folder)/name).is_symlink())
+ if not sources:stop('No C# source files')
+ with tempfile.TemporaryDirectory(dir=root/'work') as temp:
+  temp=P(temp)
+  if values.get('ImplicitUsings','').lower() in ('enable','true'):
+   usings=temp/'GlobalUsings.g.cs'
+   usings.write_text(''.join('global using '+x+';\n' for x in ('System','System.Collections.Generic','System.IO','System.Linq','System.Net.Http','System.Threading','System.Threading.Tasks')))
+   sources.append(usings)
+  rules=temp/'rules.ruleset'
+  rules.write_text('<RuleSet Name="SecureForge" ToolsVersion="15.0"><IncludeAll Action="Warning"/></RuleSet>')
+  rsp=temp/'compile.rsp'
+  args=['/target:library','/nostdlib+','/out:check.dll','/utf8output','/ruleset:rules.ruleset']
+  args.extend('/reference:"'+str(p)+'"' for p in refs[-1].glob('*.dll'))
+  args.extend('/analyzer:"'+str(managed/name)+'"' for name in ('Microsoft.CodeAnalysis.NetAnalyzers.dll','Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll'))
+  args.extend('"'+str(p)+'"' for p in sources)
+  rsp.write_text('\n'.join(args),encoding='utf-8-sig')
+  text,err=run([managed/'csc.exe','/noconfig','/nologo','@compile.rsp'],cwd=temp)
+  if not (temp/'check.dll').is_file() or re.search(r'\b(?:AD0001|CS8032|CS8034|CS9057|CS8033)\b',text+err):
+   stop('Roslyn analyzer loading failed')
+  for source,line,rule in re.findall(r'(?m)^(.+?)\((\d+),\d+\): warning (\w+):',text):
+   if P(source) in sources and not P(source).is_relative_to(temp):add(rule,source,line)
+
+
 def scan():
  files=[];last=0
  for d,dirs,names in os.walk(repo):
@@ -202,6 +239,8 @@ def scan():
      m=x['message'];s=(m['spans'] or [{}])[0];add((m.get('code') or {}).get('code','rustc'),f.parent/s.get('file_name',f.name),s.get('line_start'))
  elif n=='roslyn':
   for f in each(files):
+   if (runtime/'managed/csc.exe').is_file():
+    managed_scan(f);continue
    if portable and not (f.parent/'obj/project.assets.json').exists():run(['dotnet','restore',f,'--source',root/'rules','-p:NuGetAudit=false'],cwd=f.parent)
    text=run(['dotnet','build',f,'--no-restore','-p:EnableNETAnalyzers=true','-p:AnalysisMode=All','-p:RunAnalyzers=true','-p:ImportDirectoryBuildTargets=false'],cwd=f.parent)[0]
    for file,line,rule in re.findall(r'(?m)^(.+?)\((\d+),\d+\): warning (\w+):',text):add(rule,file,line)

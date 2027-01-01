@@ -107,9 +107,33 @@ class Setup {
   Directory.Move(home,home+"-saved-"+DateTime.Now.ToString("yyyyMMddHHmmss"));
  }
  static void Do(bool remove){try{if(remove)Remove();else Install();}catch(Exception e){result=1;Log(e.ToString()+Environment.NewLine);if(!silent)MessageBox.Show(e.Message,label);}}
+#if PUBLIC_TERMS
+ static bool AcceptTerms(){
+  string terms;
+  using(var stream=typeof(Setup).Assembly.GetManifestResourceStream("DistributionTerms.txt")){
+   if(stream==null)return false;
+   using(var reader=new StreamReader(stream))terms=reader.ReadToEnd();
+  }
+  if(string.IsNullOrWhiteSpace(terms))return false;
+  using(var dialog=new Form{Text=label+" | Distribution terms",ClientSize=new Size(670,480),StartPosition=FormStartPosition.CenterScreen,Font=new Font("Segoe UI",10),MinimumSize=new Size(620,410)}){
+   var text=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Text=terms,Bounds=new Rectangle(16,16,638,350),Anchor=AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right};
+   var agree=new CheckBox{Text="I have read and agree to the distribution terms above.",Bounds=new Rectangle(16,375,580,36),Anchor=AnchorStyles.Left|AnchorStyles.Bottom};
+   var cancel=new Button{Text="Cancel",DialogResult=DialogResult.Cancel,Bounds=new Rectangle(390,425,120,36),Anchor=AnchorStyles.Bottom|AnchorStyles.Right};
+   var next=new Button{Text="Continue",DialogResult=DialogResult.OK,Enabled=false,Bounds=new Rectangle(530,425,124,36),Anchor=AnchorStyles.Bottom|AnchorStyles.Right};
+   agree.CheckedChanged+=(sender,e)=>next.Enabled=agree.Checked;
+   dialog.CancelButton=cancel;
+   dialog.Controls.AddRange(new Control[]{text,agree,cancel,next});
+   return dialog.ShowDialog()==DialogResult.OK && agree.Checked;
+  }
+ }
+#endif
  [STAThread] static int Main(string[] args){
   AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);
   silent=args.Contains("/quiet");bool rm=args.Contains("/remove");
+#if PUBLIC_TERMS
+  if(!rm && silent)return 1602;
+  if(!rm && !AcceptTerms())return 1602;
+#endif
   if(silent||rm){Do(rm);return result;}
   Application.EnableVisualStyles();
   form=new Form{Text=label,ClientSize=new Size(500,205),StartPosition=FormStartPosition.CenterScreen,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog,Font=new Font("Segoe UI",10)};
@@ -122,8 +146,3 @@ class Setup {
   Application.Run(form);return result;
  }
 }
-
-
-
-
-

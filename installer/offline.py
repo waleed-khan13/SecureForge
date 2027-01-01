@@ -106,7 +106,13 @@ def package(root, bundle, desktop, pack=True):
     compile_setup(root, bundle, pack)
 
 
-def compile_setup(root, bundle, pack):
+def compile_setup(root, bundle, pack, *, public_terms=None):
+    flags = []
+    if public_terms is not None:
+        path = Path(public_terms).resolve(strict=True)
+        if not path.read_text(encoding='utf-8-sig').strip() or ',' in str(path):
+            raise ValueError('Invalid distribution terms file')
+        flags = ['/define:PUBLIC_TERMS', '/resource:'+str(path)+',DistributionTerms.txt']
     hashes = {n: digest(bundle/n).upper() for n in PAYLOAD}
     manifest = root/'Manifest.cs'
     manifest.write_text('class Manifest { public static string[] Files={' +
@@ -116,7 +122,7 @@ def compile_setup(root, bundle, pack):
     refs = ['System.IO.Compression', 'System.IO.Compression.FileSystem',
             'System.Windows.Forms', 'System.Drawing', 'Microsoft.CSharp']
     subprocess.run([r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe',
-                    '/nologo', '/target:winexe', '/platform:x64', '/optimize+',
+                    '/nologo', *flags, '/target:winexe', '/platform:x64', '/optimize+',
                     '/win32icon:'+str(Path('icons/icon.ico').resolve()), '/out:'+str(bundle/'Setup.exe'),
                     *['/r:'+r+'.dll' for r in refs], Path('installer/Setup.cs').resolve(), manifest],
                    check=True)

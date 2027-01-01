@@ -113,10 +113,24 @@ def compile_setup(root, bundle, pack, *, public_terms=None):
         if not path.read_text(encoding='utf-8-sig').strip() or ',' in str(path):
             raise ValueError('Invalid distribution terms file')
         flags = ['/define:PUBLIC_TERMS', '/resource:'+str(path)+',DistributionTerms.txt']
-    hashes = {n: digest(bundle/n).upper() for n in PAYLOAD}
+    files = PAYLOAD.copy()
+    vc = bundle / 'vc_redist.x64.exe'
+    if vc.exists():
+        if digest(vc).upper() != '7ACA0477C32519E54D888102ECF02495C8C05F83D61858A73BF75958DDC29835':
+            raise ValueError('Unexpected Microsoft VC++ x64 runtime. Expected 14.52.37025.0.')
+        for name in ('scanners.zip', 'runtime.zip', 'app.zip'):
+            with zipfile.ZipFile(bundle/name) as z:
+                if any(Path(n).name.lower().startswith(('vcruntime140', 'msvcp140', 'concrt140'))
+                       and n.lower().endswith('.dll') for n in z.namelist()):
+                    raise ValueError('Unexpected app-local VC runtime in '+name)
+        files.append(vc.name)
+        flags.append('/define:OFFICIAL_VC')
+    elif public_terms is not None:
+        raise ValueError('Public setup requires the verified offline VC++ redistributable')
+    hashes = {n: digest(bundle/n).upper() for n in files}
     manifest = root/'Manifest.cs'
     manifest.write_text('class Manifest { public static string[] Files={' +
-                        ','.join(map(json.dumps, PAYLOAD)) +
+                        ','.join(map(json.dumps, files)) +
                         '}; public static string[] Hashes={' +
                         ','.join(map(json.dumps, hashes.values())) + '}; }')
     refs = ['System.IO.Compression', 'System.IO.Compression.FileSystem',
@@ -135,7 +149,7 @@ def archive(root, bundle, hashes):
     output.mkdir()
     dest = output/'SecureForge-Web24-Unsigned-Beta-x64.7z'
     subprocess.run(['7z', 'a', '-t7z', '-mx=1', '-md=32m', '-mmt=4', '-ms=on',
-                    dest, *PAYLOAD, 'Setup.exe', 'AI-Clients.txt', 'START-HERE.txt'],
+                    dest, *hashes, 'Setup.exe', 'AI-Clients.txt', 'START-HERE.txt'],
                    cwd=bundle, check=True)
     subprocess.run(['7z', 't', dest], check=True)
     if dest.stat().st_size >= 2**31:

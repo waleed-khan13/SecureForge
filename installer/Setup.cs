@@ -56,6 +56,17 @@ class Setup {
   dynamic sh=shell.CreateShortcut(shortcut);
   sh.TargetPath=Path.Combine(home,"SecureForge.exe");sh.WorkingDirectory=home;sh.Description=label;sh.Save();
  }
+#if OFFICIAL_VC
+ static bool RuntimeReady(){
+  foreach(var dll in new[]{"vcruntime140.dll","vcruntime140_1.dll","vcruntime140_threads.dll","msvcp140.dll","concrt140.dll"}){
+   string path=Path.Combine(Environment.SystemDirectory,dll);
+   if(!File.Exists(path))return false;
+   var v=FileVersionInfo.GetVersionInfo(path);
+   if(new Version(v.FileMajorPart,v.FileMinorPart,v.FileBuildPart,v.FilePrivatePart)<new Version(14,52,37025,0))return false;
+  }
+  return true;
+ }
+#endif
  static void Install(){
   if(!Environment.Is64BitOperatingSystem)throw new Exception("Windows x64 is required.");
   if(Directory.Exists(home))throw new Exception("SecureForge 0.4 is already installed. Remove the existing build before reinstalling. Saved reports are preserved.");
@@ -69,9 +80,22 @@ class Setup {
    Extract(Path.Combine(source,"scanners.zip"),dir,12,55);
    Extract(Path.Combine(source,"runtime.zip"),dir,55,89);
    Extract(Path.Combine(source,"app.zip"),dir,89,94);
+#if OFFICIAL_VC
+   Say("Checking Microsoft Visual C++ x64 runtime",94);
+   if(!RuntimeReady()){
+    var vc=new ProcessStartInfo(Path.Combine(source,"vc_redist.x64.exe"),"/install /quiet /norestart"){UseShellExecute=true,Verb="runas",WorkingDirectory=Environment.SystemDirectory};
+    using(var child=Process.Start(vc)){
+     if(!child.WaitForExit(360000))throw new Exception("Visual C++ setup is still running. Wait for it to finish before retrying.");
+     Log("Microsoft Visual C++ x64 exit "+child.ExitCode+Environment.NewLine);
+     if(child.ExitCode==3010)throw new Exception("Restart Windows, then run SecureForge setup again.");
+     if((child.ExitCode!=0 && child.ExitCode!=1638)||!RuntimeReady())throw new Exception("Visual C++ x64 runtime verification failed. Setup exit "+child.ExitCode);
+    }
+   }
+#else
    // PHP 8.6 requires the matching VC 14.52 runtime even on fresh Windows images.
    foreach(var dll in new[]{"vcruntime140.dll","vcruntime140_1.dll","vcruntime140_threads.dll","msvcp140.dll"})
     File.Copy(Path.Combine(dir,@"tools\cppcheck\PFiles\System64",dll),Path.Combine(dir,@"tools\phpstan\runtime",dll));
+#endif
    if(!WebView(dir)){
     Say("Installing Microsoft WebView2",95);
     var setup=new ProcessStartInfo(Path.Combine(source,"WebView2.exe"),"/silent /install"){UseShellExecute=false,CreateNoWindow=true};

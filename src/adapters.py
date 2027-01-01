@@ -8,7 +8,10 @@ portable=runtime.is_dir()
 node=runtime/'node/node.exe' if portable else P(r'C:\Program Files\nodejs\node.exe')
 if portable:
  os.environ['PATH']=os.pathsep.join(str(runtime/f) for f in ('node','jdk/bin','dotnet','rust/bin','git/cmd'))+os.pathsep+os.environ['PATH']
- os.environ.update(JAVA_HOME=str(runtime/'jdk'),DOTNET_ROOT=str(runtime/'dotnet'),DOTNET_NOLOGO='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_MULTILEVEL_LOOKUP='0',CARGO_HOME=str(root/'work/cargo'),DOTNET_CLI_HOME=str(root/'work/dotnet'),RUSTC=str(runtime/'rust/bin/rustc.exe'),SF_BROWSER=str(runtime/'browser/chrome-headless-shell.exe'))
+ os.environ.update(JAVA_HOME=str(runtime/'jdk'),DOTNET_ROOT=str(runtime/'dotnet'),DOTNET_NOLOGO='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_MULTILEVEL_LOOKUP='0',CARGO_HOME=str(root/'work/cargo'),DOTNET_CLI_HOME=str(root/'work/dotnet'),RUSTC=str(runtime/'rust/bin/rustc.exe'))
+ browser=runtime/'browser/chrome-headless-shell.exe'
+ if browser.is_file():os.environ['SF_BROWSER']=str(browser)
+ else:os.environ.pop('SF_BROWSER',None)
 
 web={'oxlint':'@oxlint/binding-win32-x64-msvc/oxlint.win32-x64-msvc.node','typescript-eslint':'@typescript-eslint/eslint-plugin/dist/index.js','react-hooks':'eslint-plugin-react-hooks/index.js','next-eslint':'@next/eslint-plugin-next/dist/index.js'}
 spec={
